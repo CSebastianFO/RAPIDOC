@@ -12,7 +12,7 @@ Aplicación web multiplataforma (Windows y Linux) construida con **Java 17**, **
 ### 1. Clonar el repositorio y preparar `.env`
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
+git clone [https://github.com/CSebastianFO/RAPIDOC.git](https://github.com/CSebastianFO/RAPIDOC.git)
 cd RAPIDOC
 ```
 
