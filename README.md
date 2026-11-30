@@ -66,8 +66,8 @@ Al iniciar por primera vez con las variables de `.env.example`, se crean automá
 
 | Rol | Usuario | Contraseña |
 | --- | --- | --- |
-| Administrador | `admin.demo` | `Rapidoc-Admin-2026!` |
-| Médico | `medico.demo` | `Rapidoc-Demo-2026!` |
+| Administrador | `admin.demo` | `Admin12345!` |
+| Médico | `medico.demo` | `Medico12345!` |
 
 Los pacientes pueden registrarse directamente desde la pestaña **Crear cuenta de paciente** en la pantalla de acceso.
 
@@ -86,9 +86,9 @@ node pruebas/citas.mjs
 **Windows (PowerShell):**
 ```powershell
 $env:RAPIDOC_MEDICO_USUARIO = 'medico.demo'
-$env:RAPIDOC_MEDICO_CLAVE   = 'Rapidoc-Demo-2026!'
+$env:RAPIDOC_MEDICO_CLAVE   = 'Medico12345!'
 $env:RAPIDOC_ADMIN_USUARIO  = 'admin.demo'
-$env:RAPIDOC_ADMIN_CLAVE    = 'Rapidoc-Admin-2026!'
+$env:RAPIDOC_ADMIN_CLAVE    = 'Admin12345!'
 node pruebas/hu04.mjs
 node pruebas/permisos.mjs
 node pruebas/citas.mjs

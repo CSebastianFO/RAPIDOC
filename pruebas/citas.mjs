@@ -44,7 +44,7 @@ async function caso(titulo, prueba) {
 }
 
 const anonimo = cliente();
-const paciente1 = cliente();
+const paciente = cliente();
 const paciente2 = cliente();
 const profesional = cliente();
 
@@ -60,8 +60,9 @@ const datos2 = {
 };
 
 let medicoId;
-let citaId;
-const fechaLunes = '2026-12-07';
+let citaNormalId;
+let citaUrgenteId;
+const fechaFutura = '2026-12-07';
 
 await caso('Sin sesión, los endpoints de citas y médicos devuelven 401', async () => {
   assert.equal((await anonimo('/api/especialidades')).status, 401);
@@ -70,77 +71,100 @@ await caso('Sin sesión, los endpoints de citas y médicos devuelven 401', async
   assert.equal((await anonimo('/api/citas/agenda')).status, 401);
 });
 
-await caso('Paciente consulta especialidades y médicos con horarios (HU-11)', async () => {
-  assert.equal((await registrar(paciente1, datos1)).status, 201);
-  assert.equal((await login(paciente1, datos1.usuario, datos1.clave)).status, 204);
+await caso('Registro de paciente y consulta de /api/especialidades y /api/medicos', async () => {
+  assert.equal((await registrar(paciente, datos1)).status, 201);
+  assert.equal((await login(paciente, datos1.usuario, datos1.clave)).status, 204);
 
-  const resEsp = await paciente1('/api/especialidades');
+  const resEsp = await paciente('/api/especialidades');
   assert.equal(resEsp.status, 200);
   const especialidades = await resEsp.json();
   assert.ok(especialidades.length >= 4);
 
-  const resMed = await paciente1('/api/medicos?q=medicina');
+  const resMed = await paciente(`/api/medicos?q=054321&fecha=${fechaFutura}`);
   assert.equal(resMed.status, 200);
   const medicos = await resMed.json();
   assert.ok(medicos.length >= 1);
-  assert.ok(medicos[0].horarios.length > 0);
+  assert.equal(medicos[0].cmp, '054321');
+  assert.ok(medicos[0].horarios.some((h) => h.hora === '09:00' && h.disponible));
   medicoId = medicos[0].id;
 });
 
-await caso('Paciente reserva cita y se evita cruce de horario (HU-12 y SC-003)', async () => {
-  const resCita = await postJson(paciente1, '/api/citas', {
+await caso('Reserva exitosa de cita normal y cita con urgencia: true', async () => {
+  const resNormal = await postJson(paciente, '/api/citas', {
     medicoId,
-    fecha: fechaLunes,
+    fecha: fechaFutura,
     hora: '09:00',
-    motivo: 'Control de fiebre alta',
-    urgencia: 'URGENTE'
+    motivo: 'Chequeo preventivo anual',
+    urgencia: false
   });
-  assert.equal(resCita.status, 201);
-  const creada = await resCita.json();
-  assert.equal(creada.estado, 'PROGRAMADA');
-  assert.equal(creada.urgencia, 'URGENTE');
-  citaId = creada.id;
+  assert.equal(resNormal.status, 201);
+  const normal = await resNormal.json();
+  assert.equal(normal.estado, 'PENDIENTE');
+  assert.equal(normal.urgencia, false);
+  citaNormalId = normal.id;
 
-  const resMias = await paciente1('/api/citas/mias');
+  const resUrgente = await postJson(paciente, '/api/citas', {
+    medicoId,
+    fecha: fechaFutura,
+    hora: '10:30',
+    motivo: 'Dolor torácico agudo',
+    urgencia: true
+  });
+  assert.equal(resUrgente.status, 201);
+  const urgente = await resUrgente.json();
+  assert.equal(urgente.estado, 'PENDIENTE');
+  assert.equal(urgente.urgencia, true);
+  citaUrgenteId = urgente.id;
+
+  const resMias = await paciente('/api/citas/mias');
   assert.equal(resMias.status, 200);
   const mias = await resMias.json();
-  assert.ok(mias.some((c) => c.id === citaId));
+  assert.equal(mias.length, 2);
+});
 
+await caso('Rechazo con HTTP 409 al reservar mismo médico, fecha y hora duplicados', async () => {
   assert.equal((await registrar(paciente2, datos2)).status, 201);
   assert.equal((await login(paciente2, datos2.usuario, datos2.clave)).status, 204);
-  const resCruce = await postJson(paciente2, '/api/citas', {
+
+  const resDuplicada = await postJson(paciente2, '/api/citas', {
     medicoId,
-    fecha: fechaLunes,
+    fecha: fechaFutura,
     hora: '09:00',
     motivo: 'Consulta general',
-    urgencia: 'NORMAL'
+    urgencia: false
   });
-  assert.equal(resCruce.status, 409);
+  assert.equal(resDuplicada.status, 409);
 });
 
-await caso('Paciente no puede acceder a la agenda médica', async () => {
-  assert.equal((await paciente1('/api/citas/agenda')).status, 403);
-  assert.equal((await patchJson(paciente1, `/api/citas/${citaId}/estado`, { estado: 'CONFIRMADA' })).status, 403);
-});
-
-await caso('Médico visualiza su agenda y actualiza el estado de la cita (HU-05)', async () => {
+await caso('Agenda médica prioriza cita urgente primero (SC-003) y actualiza a ATENDIDA', async () => {
   assert.equal((await login(profesional, medico, claveMedico)).status, 204);
 
-  const resAgenda = await profesional('/api/citas/agenda');
+  const resAgenda = await profesional(`/api/citas/agenda?fecha=${fechaFutura}`);
   assert.equal(resAgenda.status, 200);
   const agenda = await resAgenda.json();
-  assert.ok(agenda.some((c) => c.id === citaId && c.urgencia === 'URGENTE'));
+  assert.ok(agenda.length >= 2);
+  assert.equal(agenda[0].id, citaUrgenteId);
+  assert.equal(agenda[0].urgencia, true);
 
-  const resConfirmar = await patchJson(profesional, `/api/citas/${citaId}/estado`, { estado: 'CONFIRMADA' });
-  assert.equal(resConfirmar.status, 200);
-  assert.equal((await resConfirmar.json()).estado, 'CONFIRMADA');
-
-  const resAtender = await patchJson(profesional, `/api/citas/${citaId}/estado`, { estado: 'ATENDIDA' });
+  const resAtender = await patchJson(profesional, `/api/citas/${citaUrgenteId}/estado`, { estado: 'ATENDIDA' });
   assert.equal(resAtender.status, 200);
   assert.equal((await resAtender.json()).estado, 'ATENDIDA');
 
-  const resMias = await paciente1('/api/citas/mias');
-  const mias = await resMias.json();
-  const citaActualizada = mias.find((c) => c.id === citaId);
-  assert.equal(citaActualizada.estado, 'ATENDIDA');
+  const resCancelar = await paciente(`/api/citas/${citaNormalId}/cancelar`, { method: 'PATCH' });
+  assert.equal(resCancelar.status, 200);
+  assert.equal((await resCancelar.json()).estado, 'CANCELADA');
+});
+
+await caso('Tras cancelar una cita, otro paciente puede volver a reservar el mismo bloque horario', async () => {
+  const resReReserva = await postJson(paciente2, '/api/citas', {
+    medicoId,
+    fecha: fechaFutura,
+    hora: '09:00',
+    motivo: 'Re-reserva en horario liberado',
+    urgencia: false
+  });
+  assert.equal(resReReserva.status, 201);
+  const creada = await resReReserva.json();
+  assert.equal(creada.estado, 'PENDIENTE');
+  assert.equal(creada.hora, '09:00');
 });

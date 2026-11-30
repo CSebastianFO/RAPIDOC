@@ -49,6 +49,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/citas/*/estado").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, "/api/citas/mias").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.POST, "/api/citas").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.PATCH, "/api/citas/*/cancelar").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, "/api/especialidades", "/api/medicos").authenticated()
                 .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, "/api/sesion").authenticated()

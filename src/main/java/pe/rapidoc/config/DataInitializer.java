@@ -88,12 +88,16 @@ public class DataInitializer implements ApplicationRunner {
         try {
             cuentas.insertar(usuario, nombre, encoder.encode(clave), rolEsperado);
         } catch (DuplicateKeyException e) {
-            if (!rolEsperado.equals(cuentas.buscarResumen(usuario).get("rol"))) {
-                throw new IllegalStateException("El usuario de alta (" + rolEsperado + ") pertenece a otro rol.");
-            }
+            cuentas.actualizarClaveYRol(usuario, encoder.encode(clave), rolEsperado);
         }
         if ("MEDICO".equals(rolEsperado)) {
-            citas.registrarMedicoSiNoExiste(usuario, "Medicina General", "Consultorio 204");
+            citas.registrarMedicoSiNoExiste(
+                usuario,
+                "Medicina General",
+                "054321",
+                "102-A",
+                new java.math.BigDecimal("80.00")
+            );
         }
     }
 

@@ -26,10 +26,9 @@
 - `cuentas (usuario, nombre, clave_hash, rol)` — roles: `PACIENTE`, `MEDICO`, `ASISTENTE`, `ADMINISTRADOR`.
 - `modulos (codigo, nombre, icono, orden, solo_admin)`
 - `rol_modulos (rol, modulo_codigo, habilitado)`
-- `especialidades (id, nombre)`
-- `medicos (id, usuario, especialidad_id, consultorio)`
-- `horarios_medicos (id, medico_id, dia_semana, hora)`
-- `citas (id, paciente_usuario, medico_id, fecha, hora, motivo, urgencia, estado, creada_en)` — restricción `UNIQUE (medico_id, fecha, hora)`.
+- `especialidades (id, nombre, descripcion)`
+- `medicos (id, usuario, especialidad_id, cmp, consultorio, tarifa)`
+- `citas (id, paciente_usuario, medico_id, fecha, hora, motivo, urgencia, estado, monto, estado_pago, creado_en)` — `urgencia` booleano (`FALSE`/`TRUE`), `estado` en `('PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA')`. Sin `UNIQUE (medico_id, fecha, hora)` para conservar el historial de canceladas y permitir re-reservar horarios liberados.
 
 ## 3. Roles, Módulos y Reglas de Negocio
 ### Roles del sistema
@@ -56,12 +55,12 @@
 - **Matriz `rol_modulos`:** `GET /api/sesion` devuelve solo los módulos habilitados para el rol autenticado; `PermisoService.tienePermiso` valida cada consulta a `GET /api/modulos/{codigo}/estado`.
 - **Protección de `USUARIOS`:** Solo `ADMINISTRADOR` puede tener habilitado el módulo `USUARIOS` y nunca puede desactivarse para `ADMINISTRADOR`; un administrador tampoco puede quitarse su propio rol `ADMINISTRADOR` (`UsuarioAdminService.cambiarRol`).
 - **`SC-001` (Integridad de cuenta y acceso):** Usuarios de 3 a 40 caracteres (`[a-z0-9._-]{3,40}`), contraseñas de al menos 10 caracteres y hasta 72 bytes (BCrypt factor 12), registro público restringido al rol `PACIENTE`.
-- **`SC-003` (Priorización y no cruce de horarios):** Las citas validan disponibilidad en `horarios_medicos` y garantizan exclusión mutua mediante `UNIQUE (medico_id, fecha, hora)` (devolviendo `409 Conflict` ante cruce). La agenda médica (`GET /api/citas/agenda`) ordena por fecha y prioridad de `urgencia` (`URGENTE` > `PREFERENTE` > `NORMAL`).
+- **`SC-003` (Priorización y no cruce de horarios):** Las citas validan disponibilidad en bloques estándar cada 30 min (`08:00`–`12:30` y `15:00`–`17:30`) y garantizan dentro de `@Transactional` que no existan citas activas (`estado <> 'CANCELADA'`) ni para el mismo médico ni para el mismo paciente en esa fecha y hora (devolviendo `409 Conflict` ante cruce y permitiendo re-reservar bloques cancelados). La agenda médica (`GET /api/citas/agenda`) ordena por `urgencia DESC` (`true` primero) y luego por fecha y hora ascendente.
 
 ## 4. Endpoints Principales
 - **Públicos:** `GET /`, `GET /api/csrf`, `POST /api/registro`, `POST /api/login`.
 - **Sesión y módulos:** `GET /api/sesion`, `POST /api/salir`, `GET /api/modulos/{codigo}/estado`.
-- **Citas y médicos:** `GET /api/especialidades`, `GET /api/medicos`, `GET /api/citas/mias` (`PACIENTE`), `POST /api/citas` (`PACIENTE`), `GET /api/citas/agenda` (`MEDICO`), `PATCH /api/citas/{id}/estado` (`MEDICO`).
+- **Citas y médicos:** `GET /api/especialidades`, `GET /api/medicos?especialidadId=&q=&fecha=`, `GET /api/citas/mias` (`PACIENTE`), `POST /api/citas` (`PACIENTE`), `PATCH /api/citas/{id}/cancelar` (`PACIENTE`), `GET /api/citas/agenda?fecha=` (`MEDICO`), `PATCH /api/citas/{id}/estado` (`MEDICO`).
 - **Administración (`ADMINISTRADOR`):** `GET/POST /api/admin/usuarios`, `PATCH /api/admin/usuarios/{usuario}/rol`, `GET/PUT /api/admin/permisos`.
 
 ## 5. Changelog Técnico
@@ -70,3 +69,6 @@
 | 2026-11-23 | Control de acceso dinámico por módulos (`PermisoService`, `ModuloController`, `UsuarioAdminService`, `UsuarioAdminController`) y frontend modular React 19 + Vite 6 | `PermisoService.java`, `ModuloController.java`, `UsuarioAdminService.java`, `UsuarioAdminController.java`, `frontend/src/` |
 | 2026-11-29 | Portabilidad PostgreSQL/Supabase + H2, flujo de citas (`HU-11`, `HU-12`, `SC-003`, `HU-05`) y pruebas `citas.mjs` | `schema.sql`, `CitaRepository.java`, `CitaController.java`, `pruebas/citas.mjs` |
 | 2026-11-29 | Estandarización multiplataforma (Maven Wrapper, `.gitattributes`, `.gitignore`, `README.md` y base de conocimiento `docs/CONTEXTO_PROYECTO.md`) | `mvnw`, `mvnw.cmd`, `.gitattributes`, `.gitignore`, `README.md`, `docs/CONTEXTO_PROYECTO.md` |
+| 2026-11-29 | Núcleo completo de citas (`feature/citas-y-agenda`): tablas `especialidades`, `medicos` (`cmp`, `tarifa`) y `citas` (`urgencia` booleano, `monto`, `estado_pago`), `PATCH /api/citas/{id}/cancelar`, bloques de 30 min, vistas React reales (`BuscarMedicosPage`, `MisCitasPage`, `AgendaPage`) y pruebas `citas.mjs` | `schema.sql`, `CitaRepository.java`, `CitaController.java`, `BuscarMedicosPage.jsx`, `MisCitasPage.jsx`, `AgendaPage.jsx`, `pruebas/citas.mjs` |
+| 2026-11-29 | Validación transaccional de cruces por médico y paciente (`estado <> 'CANCELADA'`), eliminación de `UNIQUE` en `citas` para permitir re-reserva tras cancelación, y manejo visual de `409 Conflict` en `BuscarMedicosPage` | `schema.sql`, `CitaRepository.java`, `BuscarMedicosPage.jsx`, `pruebas/citas.mjs` |
+| 2026-11-30 | Credenciales demo por defecto (`medico.demo` / `Medico12345!`, `admin.demo` / `Admin12345!`), `spring.config.import=optional:file:.env[.properties]` y sincronización idempotente de `clave_hash` y `rol` al arrancar | `application.properties`, `CuentaRepository.java`, `DataInitializer.java`, `.env.example` |

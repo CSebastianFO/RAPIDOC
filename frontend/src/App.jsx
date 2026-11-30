@@ -21,7 +21,6 @@ export default function App() {
   const [cargando, setCargando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
   const [moduloActivo, setModuloActivo] = useState('INICIO');
-  const [medicoSeleccionado, setMedicoSeleccionado] = useState(null);
   const [avisoLogin, setAvisoLogin] = useState(null);
 
   const cargarSesion = useCallback(async (mantenerModulo = false) => {
@@ -72,16 +71,9 @@ export default function App() {
       case 'INICIO':
         return <InicioPage usuario={sesion} modulos={modulos} onSelectModulo={setModuloActivo} />;
       case 'BUSCAR_MEDICOS':
-        return (
-          <BuscarMedicosPage
-            onReservarConMedico={(medico) => {
-              setMedicoSeleccionado(medico);
-              setModuloActivo('MIS_CITAS');
-            }}
-          />
-        );
+        return <BuscarMedicosPage />;
       case 'MIS_CITAS':
-        return <MisCitasPage medicoInicial={medicoSeleccionado} />;
+        return <MisCitasPage />;
       case 'PAGOS':
         return <PagosPage />;
       case 'MIS_DATOS':
