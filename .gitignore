@@ -1,0 +1,9 @@
+.env
+/target/
+/data/
+/pgdata/
+/frontend/node_modules/
+/src/main/resources/static/
+~$*.docx
+~$*.xlsx
+~$*.pptx

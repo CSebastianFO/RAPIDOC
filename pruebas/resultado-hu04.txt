@@ -1,0 +1,9 @@
+OK Pantalla inicial disponible
+OK Sin sesión, el área médica y el perfil devuelven 401
+OK Inicio de sesión sin token CSRF devuelve 403
+OK Campos de ingreso vacíos devuelven 400
+OK Credenciales erróneas devuelven 401
+OK Registro valida datos y evita usuarios duplicados
+OK Paciente autenticado conserva su rol y recibe 403 en el área médica
+OK Médico con credenciales válidas accede al área médica
+OK Cerrar sesión revoca el acceso al área médica
