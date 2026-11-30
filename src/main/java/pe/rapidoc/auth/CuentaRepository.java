@@ -68,6 +68,13 @@ public class CuentaRepository {
         return actualizados > 0;
     }
 
+    public void actualizarClaveYRol(String usuario, String claveHash, String rol) {
+        db.update(
+            "UPDATE cuentas SET clave_hash = ?, rol = ? WHERE usuario = ?",
+            claveHash, rol, normalizar(usuario)
+        );
+    }
+
     public static String normalizar(String usuario) {
         return usuario == null ? "" : usuario.strip().toLowerCase(Locale.ROOT);
     }
