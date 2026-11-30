@@ -29,14 +29,15 @@ public class DataInitializer implements ApplicationRunner {
         new DefinicionModulo("INFORMES", "Informes", "clipboard", 9, false),
         new DefinicionModulo("INTERCONSULTAS", "Interconsultas", "share-2", 10, false),
         new DefinicionModulo("REPROGRAMACION", "Reprogramación masiva", "refresh-cw", 11, false),
-        new DefinicionModulo("USUARIOS", "Usuarios", "shield", 12, true)
+        new DefinicionModulo("USUARIOS", "Usuarios", "shield", 12, true),
+        new DefinicionModulo("REPORTES", "Reportes", "clipboard", 13, false)
     );
 
     private static final Map<String, Set<String>> PERMISOS_INICIALES = Map.of(
         "PACIENTE", Set.of("INICIO", "BUSCAR_MEDICOS", "MIS_CITAS", "PAGOS", "MIS_DATOS"),
         "MEDICO", Set.of("INICIO", "AGENDA", "PACIENTES", "HISTORIAL", "INFORMES", "INTERCONSULTAS", "MIS_DATOS"),
         "ASISTENTE", Set.of("INICIO", "AGENDA", "PACIENTES", "REPROGRAMACION", "MIS_DATOS"),
-        "ADMINISTRADOR", Set.of("INICIO", "PAGOS", "REPROGRAMACION", "MIS_DATOS", "USUARIOS")
+        "ADMINISTRADOR", Set.of("INICIO", "PAGOS", "REPROGRAMACION", "MIS_DATOS", "USUARIOS", "REPORTES")
     );
 
     private final CuentaRepository cuentas;
