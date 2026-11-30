@@ -7,7 +7,7 @@ import InicioPage from './pages/modulos/InicioPage.jsx';
 import BuscarMedicosPage from './pages/modulos/BuscarMedicosPage.jsx';
 import MisCitasPage from './pages/modulos/MisCitasPage.jsx';
 import PagosPage from './pages/modulos/PagosPage.jsx';
-import MisDatosPage from './pages/modulos/MisDatosPage.jsx';
+import PerfilPage from './pages/modulos/PerfilPage.jsx';
 import AgendaPage from './pages/modulos/AgendaPage.jsx';
 import PacientesPage from './pages/modulos/PacientesPage.jsx';
 import HistoriaClinicaPage from './pages/modulos/HistoriaClinicaPage.jsx';
@@ -15,6 +15,8 @@ import InformesPage from './pages/modulos/InformesPage.jsx';
 import InterconsultasPage from './pages/modulos/InterconsultasPage.jsx';
 import ReprogramacionPage from './pages/modulos/ReprogramacionPage.jsx';
 import ReportesPage from './pages/modulos/ReportesPage.jsx';
+import MedicosAdminPage from './pages/modulos/MedicosAdminPage.jsx';
+import RecepcionPage from './pages/modulos/RecepcionPage.jsx';
 import UsuariosAdminPage from './pages/UsuariosAdminPage.jsx';
 
 export default function App() {
@@ -78,7 +80,8 @@ export default function App() {
       case 'PAGOS':
         return <PagosPage usuario={sesion} />;
       case 'MIS_DATOS':
-        return <MisDatosPage usuario={sesion} />;
+      case 'MI_PERFIL':
+        return <PerfilPage usuario={sesion} codigo={moduloActivo} />;
       case 'AGENDA':
         return <AgendaPage />;
       case 'PACIENTES':
@@ -94,6 +97,11 @@ export default function App() {
         return <ReprogramacionPage />;
       case 'REPORTES':
         return <ReportesPage />;
+      case 'MEDICOS':
+      case 'ESPECIALIDADES':
+        return <MedicosAdminPage codigo={moduloActivo} />;
+      case 'RECEPCION':
+        return <RecepcionPage />;
       case 'USUARIOS':
         return <UsuariosAdminPage onRefreshSession={() => cargarSesion(true)} />;
       default:
