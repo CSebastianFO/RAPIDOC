@@ -87,6 +87,7 @@ node pruebas/citas.mjs
 node pruebas/pagos.mjs
 node pruebas/historia_clinica.mjs
 node pruebas/reportes.mjs
+node pruebas/gestion_integral.mjs
 ```
 
 **Windows (PowerShell):**
@@ -101,6 +102,7 @@ node pruebas/citas.mjs
 node pruebas/pagos.mjs
 node pruebas/historia_clinica.mjs
 node pruebas/reportes.mjs
+node pruebas/gestion_integral.mjs
 ```
 
 ## Documentación técnica

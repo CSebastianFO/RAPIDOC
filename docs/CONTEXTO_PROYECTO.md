@@ -51,6 +51,8 @@
 11. `REPROGRAMACION` (Reprogramación masiva)
 12. `USUARIOS` (Usuarios — `solo_admin = TRUE`)
 13. `REPORTES` (Reportes e indicadores de gestión)
+14. `MEDICOS` (Médicos y especialidades)
+15. `RECEPCION` (Recepción y atención en ventanilla)
 
 ### Matriz dinámica y reglas críticas
 - **Matriz `rol_modulos`:** `GET /api/sesion` devuelve solo los módulos habilitados para el rol autenticado; `PermisoService.tienePermiso` valida cada consulta a `GET /api/modulos/{codigo}/estado`.
@@ -65,6 +67,7 @@
 - **Pagos (`HU-03` y `SC-001`):** `GET /api/pagos/pendientes` (`PACIENTE`), `GET /api/pagos/historial`, `POST /api/pagos` (`@Transactional`, `409 Conflict` ante cobro duplicado), `GET /api/pagos/{id}/comprobante`.
 - **Historia Clínica (`HU-06` y `HU-07`):** `POST /api/historia-clinica` (`MEDICO`, `@Transactional`, marca cita como `ATENDIDA` y devuelve `409 Conflict` si ya existe atención), `GET /api/historia-clinica/mia` (`PACIENTE`), `GET /api/historia-clinica/paciente/{usuario}` (`MEDICO`, `ADMINISTRADOR`).
 - **Reportes (`HU-09` y `HU-10`):** `GET /api/reportes/resumen?desde=&hasta=` y `GET /api/reportes/exportar.csv?desde=&hasta=` (`ADMINISTRADOR` y roles con módulo `REPORTES`).
+- **Panel, Médicos, Recepción y Perfil:** `GET /api/inicio/resumen`, `GET/POST /api/admin/especialidades`, `GET/POST /api/admin/medicos`, `GET /api/admin/medicos/disponibles`, `PUT /api/admin/medicos/{id}`, `GET /api/recepcion/citas?fecha=`, `PATCH /api/recepcion/citas/{id}/confirmar` (`ASISTENTE`, `ADMINISTRADOR`), `GET /api/perfil` y `PATCH /api/perfil/clave`.
 - **Administración (`ADMINISTRADOR`):** `GET/POST /api/admin/usuarios`, `PATCH /api/admin/usuarios/{usuario}/rol`, `GET/PUT /api/admin/permisos`.
 
 ## 5. Changelog Técnico
@@ -80,3 +83,4 @@
 | 2026-11-30 | Módulo de Historia Clínica y Recetas (`feature/historia-clinica`, `HU-06`, `HU-07`): tabla `atenciones_clinicas`, `HistoriaClinicaRepository`, `HistoriaClinicaController`, `HistoriaClinicaPage.jsx` y `pruebas/historia_clinica.mjs` | `schema.sql`, `HistoriaClinicaRepository.java`, `HistoriaClinicaController.java`, `SecurityConfig.java`, `HistoriaClinicaPage.jsx`, `pruebas/historia_clinica.mjs` |
 | 2026-11-30 | Módulo de Reportes e Indicadores (`feature/reportes-admin`, `HU-09`, `HU-10`): módulo `REPORTES`, `ReporteRepository`, `ReporteController` (resumen JSON y exportación CSV), `ReportesPage.jsx` y `pruebas/reportes.mjs` | `DataInitializer.java`, `ReporteRepository.java`, `ReporteController.java`, `SecurityConfig.java`, `ReportesPage.jsx`, `pruebas/reportes.mjs` |
 | 2026-11-30 | Estandarización a ejecución 100% local con H2 embebida: eliminada dependencia `org.postgresql:postgresql` de `pom.xml` y referencias a Supabase/PostgreSQL en `.env.example`, `compose.yaml`, `README.md` y `docs/CONTEXTO_PROYECTO.md` | `pom.xml`, `application.properties`, `.env.example`, `compose.yaml`, `README.md`, `docs/CONTEXTO_PROYECTO.md` |
+| 2026-11-30 | Panel inicial dinámico (`INICIO`), gestión de médicos/especialidades (`MEDICOS`), recepción en ventanilla (`RECEPCION`), perfil con cambio de clave (`MIS_DATOS`/`MI_PERFIL`) y `pruebas/gestion_integral.mjs` | `InicioController.java`, `MedicoAdminRepository.java`, `MedicoAdminController.java`, `RecepcionController.java`, `PerfilController.java`, `InicioPage.jsx`, `MedicosAdminPage.jsx`, `RecepcionPage.jsx`, `PerfilPage.jsx`, `pruebas/gestion_integral.mjs` |

@@ -75,6 +75,13 @@ public class CuentaRepository {
         );
     }
 
+    public void actualizarClave(String usuario, String claveHash) {
+        db.update(
+            "UPDATE cuentas SET clave_hash = ? WHERE usuario = ?",
+            claveHash, normalizar(usuario)
+        );
+    }
+
     public static String normalizar(String usuario) {
         return usuario == null ? "" : usuario.strip().toLowerCase(Locale.ROOT);
     }
