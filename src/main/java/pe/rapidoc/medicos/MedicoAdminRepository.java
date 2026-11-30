@@ -153,8 +153,12 @@ public class MedicoAdminRepository {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El médico o código CMP ya está registrado.");
         }
 
+        long medicoId = kh.getKey().longValue();
+        db.update("INSERT INTO horarios_medicos (medico_id, hora_inicio, hora_fin) VALUES (?, '08:00', '12:00')", medicoId);
+        db.update("INSERT INTO horarios_medicos (medico_id, hora_inicio, hora_fin) VALUES (?, '14:00', '18:00')", medicoId);
+
         return Map.of(
-            "id", kh.getKey().longValue(),
+            "id", medicoId,
             "usuario", usuario,
             "especialidadId", especialidadId,
             "cmp", cmp,
