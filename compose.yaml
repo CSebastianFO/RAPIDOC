@@ -7,5 +7,6 @@ services:
       - .env
     environment:
       RAPIDOC_BIND: "0.0.0.0"
+      RAPIDOC_DB_URL: "jdbc:h2:file:/app/data/rapidoc;DB_CLOSE_DELAY=-1;MODE=Regular"
     volumes:
       - ./data:/app/data

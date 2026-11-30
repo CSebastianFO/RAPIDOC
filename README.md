@@ -1,6 +1,6 @@
 # RAPIDOC — Sistema de Gestión de Citas Médicas
 
-Aplicación web multiplataforma (Windows y Linux) construida con **Java 17**, **Spring Boot 3.5.8** (JDBC puro + Spring Security stateful), **React 19 + Vite 6** y soporte dual para **H2** (por defecto) o **PostgreSQL / Supabase**.
+Aplicación web local y multiplataforma (Windows y Linux) construida con **Java 17**, **Spring Boot 3.5.8** (JDBC puro + Spring Security stateful), **React 19 + Vite 6** y base de datos embebida **H2** (`./data/rapidoc`).
 
 ## Requisitos mínimos
 
@@ -9,10 +9,10 @@ Aplicación web multiplataforma (Windows y Linux) construida con **Java 17**, **
 
 ## Arranque rápido
 
-### 1. Clonar el repositorio y preparar `.env`
+### 1. Clonar el repositorio y preparar `.env` (opcional)
 
 ```bash
-git clone https://github.com/CSebastianFO/RAPIDOC.git
+git clone <URL_DEL_REPOSITORIO>
 cd RAPIDOC
 ```
 
@@ -26,7 +26,7 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-> Por defecto `.env` usa H2 local (`./data/rapidoc`). Si deseas conectar a **PostgreSQL / Supabase**, descomenta `RAPIDOC_DB_URL`, `RAPIDOC_DB_USER` y `RAPIDOC_DB_PASSWORD` en `.env`.
+> Incluso sin copiar `.env`, la aplicación arranca directamente con H2 local en `./data/rapidoc` y las credenciales demo por defecto.
 
 ### 2. Levantar la aplicación
 
@@ -62,7 +62,7 @@ Abre en tu navegador: **http://127.0.0.1:8080**
 
 ## Credenciales de demostración
 
-Al iniciar por primera vez con las variables de `.env.example`, se crean automáticamente:
+Al iniciar el servidor se crean/sincronizan automáticamente las cuentas de demostración:
 
 | Rol | Usuario | Contraseña |
 | --- | --- | --- |
@@ -71,16 +71,22 @@ Al iniciar por primera vez con las variables de `.env.example`, se crean automá
 
 Los pacientes pueden registrarse directamente desde la pestaña **Crear cuenta de paciente** en la pantalla de acceso.
 
-## Ejecutar pruebas automatizadas
+## Ejecutar las 6 suites de pruebas automatizadas
 
-Con el servidor corriendo en `http://127.0.0.1:8080` y las variables de `.env` cargadas en tu terminal:
+Con el servidor corriendo en `http://127.0.0.1:8080`:
 
 **Linux / macOS:**
 ```bash
-set -a && source .env && set +a
+export RAPIDOC_MEDICO_USUARIO=medico.demo
+export RAPIDOC_MEDICO_CLAVE='Medico12345!'
+export RAPIDOC_ADMIN_USUARIO=admin.demo
+export RAPIDOC_ADMIN_CLAVE='Admin12345!'
 node pruebas/hu04.mjs
 node pruebas/permisos.mjs
 node pruebas/citas.mjs
+node pruebas/pagos.mjs
+node pruebas/historia_clinica.mjs
+node pruebas/reportes.mjs
 ```
 
 **Windows (PowerShell):**
@@ -92,8 +98,11 @@ $env:RAPIDOC_ADMIN_CLAVE    = 'Admin12345!'
 node pruebas/hu04.mjs
 node pruebas/permisos.mjs
 node pruebas/citas.mjs
+node pruebas/pagos.mjs
+node pruebas/historia_clinica.mjs
+node pruebas/reportes.mjs
 ```
 
 ## Documentación técnica
 
-Consulta [docs/CONTEXTO_PROYECTO.md](docs/CONTEXTO_PROYECTO.md) para ver la arquitectura, esquema de base de datos, matriz de permisos, reglas de negocio y el changelog técnico.
+Consulta [docs/CONTEXTO_PROYECTO.md](docs/CONTEXTO_PROYECTO.md) para ver la arquitectura, esquema H2, matriz de permisos, reglas de negocio y el changelog técnico.
