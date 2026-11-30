@@ -52,6 +52,7 @@
 10. `INTERCONSULTAS` (Interconsultas)
 11. `REPROGRAMACION` (Reprogramación masiva)
 12. `USUARIOS` (Usuarios — `solo_admin = TRUE`)
+13. `REPORTES` (Reportes e indicadores de gestión)
 
 ### Matriz dinámica y reglas críticas
 - **Matriz `rol_modulos`:** `GET /api/sesion` devuelve solo los módulos habilitados para el rol autenticado; `PermisoService.tienePermiso` valida cada consulta a `GET /api/modulos/{codigo}/estado`.
@@ -65,6 +66,7 @@
 - **Citas y médicos:** `GET /api/especialidades`, `GET /api/medicos?especialidadId=&q=&fecha=`, `GET /api/citas/mias` (`PACIENTE`), `POST /api/citas` (`PACIENTE`), `PATCH /api/citas/{id}/cancelar` (`PACIENTE`), `GET /api/citas/agenda?fecha=` (`MEDICO`), `PATCH /api/citas/{id}/estado` (`MEDICO`).
 - **Pagos (`HU-03` y `SC-001`):** `GET /api/pagos/pendientes` (`PACIENTE`), `GET /api/pagos/historial`, `POST /api/pagos` (`@Transactional`, `409 Conflict` ante cobro duplicado), `GET /api/pagos/{id}/comprobante`.
 - **Historia Clínica (`HU-06` y `HU-07`):** `POST /api/historia-clinica` (`MEDICO`, `@Transactional`, marca cita como `ATENDIDA` y devuelve `409 Conflict` si ya existe atención), `GET /api/historia-clinica/mia` (`PACIENTE`), `GET /api/historia-clinica/paciente/{usuario}` (`MEDICO`, `ADMINISTRADOR`).
+- **Reportes (`HU-09` y `HU-10`):** `GET /api/reportes/resumen?desde=&hasta=` y `GET /api/reportes/exportar.csv?desde=&hasta=` (`ADMINISTRADOR` y roles con módulo `REPORTES`).
 - **Administración (`ADMINISTRADOR`):** `GET/POST /api/admin/usuarios`, `PATCH /api/admin/usuarios/{usuario}/rol`, `GET/PUT /api/admin/permisos`.
 
 ## 5. Changelog Técnico
@@ -78,3 +80,4 @@
 | 2026-11-30 | Credenciales demo por defecto (`medico.demo` / `Medico12345!`, `admin.demo` / `Admin12345!`), `spring.config.import=optional:file:.env[.properties]` y sincronización idempotente de `clave_hash` y `rol` al arrancar | `application.properties`, `CuentaRepository.java`, `DataInitializer.java`, `.env.example` |
 | 2026-11-30 | Módulo de Pagos en línea (`feature/pagos-en-linea`, `HU-03`, `SC-001`): tabla `pagos` con `UNIQUE(cita_id)`, `PagoRepository`, `PagoController`, `PagosPage.jsx` y `pruebas/pagos.mjs` | `schema.sql`, `PagoRepository.java`, `PagoController.java`, `SecurityConfig.java`, `PagosPage.jsx`, `pruebas/pagos.mjs` |
 | 2026-11-30 | Módulo de Historia Clínica y Recetas (`feature/historia-clinica`, `HU-06`, `HU-07`): tabla `atenciones_clinicas`, `HistoriaClinicaRepository`, `HistoriaClinicaController`, `HistoriaClinicaPage.jsx` y `pruebas/historia_clinica.mjs` | `schema.sql`, `HistoriaClinicaRepository.java`, `HistoriaClinicaController.java`, `SecurityConfig.java`, `HistoriaClinicaPage.jsx`, `pruebas/historia_clinica.mjs` |
+| 2026-11-30 | Módulo de Reportes e Indicadores (`feature/reportes-admin`, `HU-09`, `HU-10`): módulo `REPORTES`, `ReporteRepository`, `ReporteController` (resumen JSON y exportación CSV), `ReportesPage.jsx` y `pruebas/reportes.mjs` | `DataInitializer.java`, `ReporteRepository.java`, `ReporteController.java`, `SecurityConfig.java`, `ReportesPage.jsx`, `pruebas/reportes.mjs` |

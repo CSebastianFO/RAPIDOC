@@ -14,6 +14,7 @@ import HistoriaClinicaPage from './pages/modulos/HistoriaClinicaPage.jsx';
 import InformesPage from './pages/modulos/InformesPage.jsx';
 import InterconsultasPage from './pages/modulos/InterconsultasPage.jsx';
 import ReprogramacionPage from './pages/modulos/ReprogramacionPage.jsx';
+import ReportesPage from './pages/modulos/ReportesPage.jsx';
 import UsuariosAdminPage from './pages/UsuariosAdminPage.jsx';
 
 export default function App() {
@@ -91,6 +92,8 @@ export default function App() {
         return <InterconsultasPage />;
       case 'REPROGRAMACION':
         return <ReprogramacionPage />;
+      case 'REPORTES':
+        return <ReportesPage />;
       case 'USUARIOS':
         return <UsuariosAdminPage onRefreshSession={() => cargarSesion(true)} />;
       default:
