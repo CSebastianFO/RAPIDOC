@@ -29,6 +29,7 @@
 - `especialidades (id, nombre, descripcion)`
 - `medicos (id, usuario, especialidad_id, cmp, consultorio, tarifa)`
 - `citas (id, paciente_usuario, medico_id, fecha, hora, motivo, urgencia, estado, monto, estado_pago, creado_en)` — `urgencia` booleano (`FALSE`/`TRUE`), `estado` en `('PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA')`. Sin `UNIQUE (medico_id, fecha, hora)` para conservar el historial de canceladas y permitir re-reservar horarios liberados.
+- `pagos (id, cita_id, paciente_usuario, monto, metodo_pago, codigo_operacion, estado, fecha_pago)` — restricción `UNIQUE (cita_id)` para garantizar `SC-001` (no cobros duplicados ante concurrencia).
 
 ## 3. Roles, Módulos y Reglas de Negocio
 ### Roles del sistema
@@ -61,6 +62,7 @@
 - **Públicos:** `GET /`, `GET /api/csrf`, `POST /api/registro`, `POST /api/login`.
 - **Sesión y módulos:** `GET /api/sesion`, `POST /api/salir`, `GET /api/modulos/{codigo}/estado`.
 - **Citas y médicos:** `GET /api/especialidades`, `GET /api/medicos?especialidadId=&q=&fecha=`, `GET /api/citas/mias` (`PACIENTE`), `POST /api/citas` (`PACIENTE`), `PATCH /api/citas/{id}/cancelar` (`PACIENTE`), `GET /api/citas/agenda?fecha=` (`MEDICO`), `PATCH /api/citas/{id}/estado` (`MEDICO`).
+- **Pagos (`HU-03` y `SC-001`):** `GET /api/pagos/pendientes` (`PACIENTE`), `GET /api/pagos/historial`, `POST /api/pagos` (`@Transactional`, `409 Conflict` ante cobro duplicado), `GET /api/pagos/{id}/comprobante`.
 - **Administración (`ADMINISTRADOR`):** `GET/POST /api/admin/usuarios`, `PATCH /api/admin/usuarios/{usuario}/rol`, `GET/PUT /api/admin/permisos`.
 
 ## 5. Changelog Técnico
@@ -72,3 +74,4 @@
 | 2026-11-29 | Núcleo completo de citas (`feature/citas-y-agenda`): tablas `especialidades`, `medicos` (`cmp`, `tarifa`) y `citas` (`urgencia` booleano, `monto`, `estado_pago`), `PATCH /api/citas/{id}/cancelar`, bloques de 30 min, vistas React reales (`BuscarMedicosPage`, `MisCitasPage`, `AgendaPage`) y pruebas `citas.mjs` | `schema.sql`, `CitaRepository.java`, `CitaController.java`, `BuscarMedicosPage.jsx`, `MisCitasPage.jsx`, `AgendaPage.jsx`, `pruebas/citas.mjs` |
 | 2026-11-29 | Validación transaccional de cruces por médico y paciente (`estado <> 'CANCELADA'`), eliminación de `UNIQUE` en `citas` para permitir re-reserva tras cancelación, y manejo visual de `409 Conflict` en `BuscarMedicosPage` | `schema.sql`, `CitaRepository.java`, `BuscarMedicosPage.jsx`, `pruebas/citas.mjs` |
 | 2026-11-30 | Credenciales demo por defecto (`medico.demo` / `Medico12345!`, `admin.demo` / `Admin12345!`), `spring.config.import=optional:file:.env[.properties]` y sincronización idempotente de `clave_hash` y `rol` al arrancar | `application.properties`, `CuentaRepository.java`, `DataInitializer.java`, `.env.example` |
+| 2026-11-30 | Módulo de Pagos en línea (`feature/pagos-en-linea`, `HU-03`, `SC-001`): tabla `pagos` con `UNIQUE(cita_id)`, `PagoRepository`, `PagoController`, `PagosPage.jsx` y `pruebas/pagos.mjs` | `schema.sql`, `PagoRepository.java`, `PagoController.java`, `SecurityConfig.java`, `PagosPage.jsx`, `pruebas/pagos.mjs` |

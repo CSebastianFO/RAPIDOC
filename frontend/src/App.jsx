@@ -75,7 +75,7 @@ export default function App() {
       case 'MIS_CITAS':
         return <MisCitasPage />;
       case 'PAGOS':
-        return <PagosPage />;
+        return <PagosPage usuario={sesion} />;
       case 'MIS_DATOS':
         return <MisDatosPage usuario={sesion} />;
       case 'AGENDA':
