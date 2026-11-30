@@ -10,7 +10,7 @@ import PagosPage from './pages/modulos/PagosPage.jsx';
 import MisDatosPage from './pages/modulos/MisDatosPage.jsx';
 import AgendaPage from './pages/modulos/AgendaPage.jsx';
 import PacientesPage from './pages/modulos/PacientesPage.jsx';
-import HistorialPage from './pages/modulos/HistorialPage.jsx';
+import HistoriaClinicaPage from './pages/modulos/HistoriaClinicaPage.jsx';
 import InformesPage from './pages/modulos/InformesPage.jsx';
 import InterconsultasPage from './pages/modulos/InterconsultasPage.jsx';
 import ReprogramacionPage from './pages/modulos/ReprogramacionPage.jsx';
@@ -83,7 +83,8 @@ export default function App() {
       case 'PACIENTES':
         return <PacientesPage />;
       case 'HISTORIAL':
-        return <HistorialPage />;
+      case 'HISTORIA_CLINICA':
+        return <HistoriaClinicaPage usuario={sesion} codigo={moduloActivo} />;
       case 'INFORMES':
         return <InformesPage />;
       case 'INTERCONSULTAS':
