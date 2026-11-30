@@ -4,7 +4,11 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,11 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Repository
 public class CitaRepository {
-    private static final List<String> BLOQUES_ESTANDAR = List.of(
-        "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30",
-        "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"
-    );
-    private static final Set<String> BLOQUES_SET = Set.copyOf(BLOQUES_ESTANDAR);
+    private static final DateTimeFormatter HORA_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final Set<String> ESTADOS_MEDICO = Set.of("CONFIRMADA", "ATENDIDA", "CANCELADA");
 
     private final JdbcTemplate db;
@@ -35,6 +35,7 @@ public class CitaRepository {
     }
 
     public record Especialidad(long id, String nombre, String descripcion) {}
+    public record TurnoHorario(String horaInicio, String horaFin) {}
     public record BloqueHorario(String hora, boolean disponible) {}
     public record MedicoResumen(
         long id,
@@ -45,6 +46,7 @@ public class CitaRepository {
         String cmp,
         String consultorio,
         BigDecimal tarifa,
+        List<TurnoHorario> turnos,
         List<BloqueHorario> horarios
     ) {}
     public record CitaPaciente(
@@ -86,33 +88,75 @@ public class CitaRepository {
     }
 
     @Transactional
+    public void registrarEspecialidadSiNoExiste(String nombre, String descripcion) {
+        Integer count = db.queryForObject(
+            "SELECT COUNT(*) FROM especialidades WHERE nombre = ?",
+            Integer.class,
+            nombre
+        );
+        if (count == null || count == 0) {
+            db.update(
+                "INSERT INTO especialidades (nombre, descripcion) VALUES (?, ?)",
+                nombre, descripcion
+            );
+        }
+    }
+
+    @Transactional
     public void registrarMedicoSiNoExiste(
             String usuario,
             String especialidadNombre,
             String cmp,
             String consultorio,
-            BigDecimal tarifa) {
-        Integer existe = db.queryForObject(
-            "SELECT COUNT(*) FROM medicos WHERE usuario = ?",
-            Integer.class,
+            BigDecimal tarifa,
+            List<TurnoHorario> turnos) {
+        List<Long> existentes = db.queryForList(
+            "SELECT id FROM medicos WHERE usuario = ?",
+            Long.class,
             usuario
         );
-        if (existe != null && existe > 0) {
-            return;
-        }
-        List<Long> espIds = db.queryForList(
-            "SELECT id FROM especialidades WHERE nombre = ?",
-            Long.class,
-            especialidadNombre
-        );
-        long especialidadId = espIds.isEmpty()
-            ? db.queryForObject("SELECT id FROM especialidades ORDER BY id ASC LIMIT 1", Long.class)
-            : espIds.get(0);
+        long medicoId;
+        if (existentes.isEmpty()) {
+            List<Long> espIds = db.queryForList(
+                "SELECT id FROM especialidades WHERE nombre = ?",
+                Long.class,
+                especialidadNombre
+            );
+            long especialidadId = espIds.isEmpty()
+                ? db.queryForObject("SELECT id FROM especialidades ORDER BY id ASC LIMIT 1", Long.class)
+                : espIds.get(0);
 
-        db.update(
-            "INSERT INTO medicos (usuario, especialidad_id, cmp, consultorio, tarifa) VALUES (?, ?, ?, ?, ?)",
-            usuario, especialidadId, cmp, consultorio, tarifa
+            KeyHolder kh = new GeneratedKeyHolder();
+            db.update(con -> {
+                PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO medicos (usuario, especialidad_id, cmp, consultorio, tarifa) VALUES (?, ?, ?, ?, ?)",
+                    new String[]{"id"}
+                );
+                ps.setString(1, usuario);
+                ps.setLong(2, especialidadId);
+                ps.setString(3, cmp);
+                ps.setString(4, consultorio);
+                ps.setBigDecimal(5, tarifa);
+                return ps;
+            }, kh);
+            medicoId = kh.getKey().longValue();
+        } else {
+            medicoId = existentes.get(0);
+        }
+
+        Integer countHorarios = db.queryForObject(
+            "SELECT COUNT(*) FROM horarios_medicos WHERE medico_id = ?",
+            Integer.class,
+            medicoId
         );
+        if ((countHorarios == null || countHorarios == 0) && turnos != null) {
+            for (TurnoHorario turno : turnos) {
+                db.update(
+                    "INSERT INTO horarios_medicos (medico_id, hora_inicio, hora_fin) VALUES (?, ?, ?)",
+                    medicoId, turno.horaInicio(), turno.horaFin()
+                );
+            }
+        }
     }
 
     public List<MedicoResumen> buscarMedicos(Long especialidadId, String q, LocalDate fecha) {
@@ -135,12 +179,14 @@ public class CitaRepository {
             sql,
             (rs, n) -> {
                 long id = rs.getLong("id");
+                List<TurnoHorario> turnos = listarTurnosMedico(id);
+                List<String> horasGeneradas = generarIntervalos(turnos);
                 Set<String> ocupadas = new HashSet<>(db.queryForList(
                     "SELECT hora FROM citas WHERE medico_id = ? AND fecha = ? AND estado <> 'CANCELADA'",
                     String.class,
                     id, Date.valueOf(fechaConsulta)
                 ));
-                List<BloqueHorario> bloques = BLOQUES_ESTANDAR.stream()
+                List<BloqueHorario> bloques = horasGeneradas.stream()
                     .map(h -> new BloqueHorario(h, !ocupadas.contains(h)))
                     .toList();
                 return new MedicoResumen(
@@ -152,11 +198,33 @@ public class CitaRepository {
                     rs.getString("cmp"),
                     rs.getString("consultorio"),
                     rs.getBigDecimal("tarifa"),
+                    turnos,
                     bloques
                 );
             },
             especialidadId, especialidadId, filtro, patron, patron, patron
         );
+    }
+
+    private List<TurnoHorario> listarTurnosMedico(long medicoId) {
+        return db.query(
+            "SELECT hora_inicio, hora_fin FROM horarios_medicos WHERE medico_id = ? ORDER BY hora_inicio ASC",
+            (rs, n) -> new TurnoHorario(rs.getString("hora_inicio"), rs.getString("hora_fin")),
+            medicoId
+        );
+    }
+
+    private static List<String> generarIntervalos(List<TurnoHorario> turnos) {
+        Set<String> horas = new LinkedHashSet<>();
+        for (TurnoHorario t : turnos) {
+            LocalTime actual = LocalTime.parse(t.horaInicio(), HORA_FMT);
+            LocalTime fin = LocalTime.parse(t.horaFin(), HORA_FMT);
+            while (actual.isBefore(fin)) {
+                horas.add(actual.format(HORA_FMT));
+                actual = actual.plusMinutes(30);
+            }
+        }
+        return new ArrayList<>(horas);
     }
 
     public List<CitaPaciente> listarCitasPaciente(String pacienteUsuario) {
@@ -211,9 +279,6 @@ public class CitaRepository {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No puedes reservar citas en fechas pasadas.");
         }
         String hora = horaRaw.strip();
-        if (!BLOQUES_SET.contains(hora)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Horario fuera del rango de atención.");
-        }
         String motivo = motivoRaw.strip();
         if (motivo.length() > 250) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo no debe exceder 250 caracteres.");
@@ -228,6 +293,11 @@ public class CitaRepository {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Médico no encontrado.");
         }
         BigDecimal monto = tarifas.get(0);
+
+        List<String> horasPermitidas = generarIntervalos(listarTurnosMedico(medicoId));
+        if (!horasPermitidas.contains(hora)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Horario fuera del turno de atención del médico.");
+        }
 
         Integer activas = db.queryForObject(
             "SELECT COUNT(*) FROM citas WHERE medico_id = ? AND fecha = ? AND hora = ? AND estado <> 'CANCELADA'",

@@ -181,6 +181,11 @@ export default function BuscarMedicosPage({ onReservaExitosa }) {
                   <p style={{ marginTop: '0.25rem', fontWeight: 700, color: '#153B63' }}>
                     Tarifa: S/ {Number(med.tarifa).toFixed(2)}
                   </p>
+                  {Array.isArray(med.turnos) && med.turnos.length > 0 && (
+                    <p style={{ marginTop: '0.25rem', fontSize: '0.84rem', color: '#475569' }}>
+                      Horario de atención: {med.turnos.map((t) => `${t.horaInicio} - ${t.horaFin}`).join(' / ')}
+                    </p>
+                  )}
 
                   <div style={{ marginTop: '0.85rem' }}>
                     <strong style={{ fontSize: '0.84rem' }}>Horarios ({fecha}):</strong>
