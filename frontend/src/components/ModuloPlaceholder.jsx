@@ -54,12 +54,5 @@ export default function ModuloPlaceholder({ codigo, children }) {
     );
   }
 
-  return (
-    <div>
-      <div className="module-banner" role="status">
-        <span>Módulo habilitado — Estructura lista para integración de datos</span>
-      </div>
-      {children}
-    </div>
-  );
+  return <>{children}</>;
 }

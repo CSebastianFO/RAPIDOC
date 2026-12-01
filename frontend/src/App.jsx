@@ -110,7 +110,6 @@ export default function App() {
             <section className="card">
               <span className="module-badge">{moduloSeleccionado?.codigo || moduloActivo}</span>
               <h1>{moduloSeleccionado?.nombre || moduloActivo}</h1>
-              <p className="module-subtitle">Módulo habilitado para tu sesión actual.</p>
             </section>
           </ModuloPlaceholder>
         );
