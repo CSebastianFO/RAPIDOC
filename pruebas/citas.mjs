@@ -80,6 +80,23 @@ await caso('Registro de paciente y consulta de /api/especialidades y /api/medico
   const especialidades = await resEsp.json();
   assert.ok(especialidades.length >= 4);
 
+  for (const nombreEsp of ['Medicina General', 'Cardiología', 'Pediatría', 'Dermatología']) {
+    const esp = especialidades.find((e) => e.nombre === nombreEsp);
+    assert.ok(esp, `Falta especialidad ${nombreEsp}`);
+
+    const resPorId = await paciente(`/api/medicos?especialidadId=${esp.id}&fecha=${fechaFutura}`);
+    assert.equal(resPorId.status, 200);
+    const medPorId = await resPorId.json();
+    assert.equal(medPorId.length, 3, `Se esperaban 3 médicos en ${nombreEsp}`);
+    assert.ok(medPorId.every((m) => m.especialidadId === esp.id && m.especialidad === nombreEsp));
+
+    const resPorNombre = await paciente(`/api/medicos?especialidad=${encodeURIComponent(nombreEsp)}&fecha=${fechaFutura}`);
+    assert.equal(resPorNombre.status, 200);
+    const medPorNombre = await resPorNombre.json();
+    assert.equal(medPorNombre.length, 3);
+    assert.ok(medPorNombre.every((m) => m.especialidad === nombreEsp));
+  }
+
   const resMed = await paciente(`/api/medicos?q=054321&fecha=${fechaFutura}`);
   assert.equal(resMed.status, 200);
   const medicos = await resMed.json();

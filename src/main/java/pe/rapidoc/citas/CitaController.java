@@ -38,10 +38,11 @@ public class CitaController {
     @GetMapping("/api/medicos")
     public List<MedicoResumen> buscarMedicos(
             @RequestParam(required = false) Long especialidadId,
+            @RequestParam(required = false) String especialidad,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String fecha) {
         LocalDate fechaConsulta = parsearFechaOpcional(fecha);
-        return citaRepository.buscarMedicos(especialidadId, q, fechaConsulta);
+        return citaRepository.buscarMedicos(especialidadId, especialidad, q, fechaConsulta);
     }
 
     @GetMapping("/api/citas/mias")

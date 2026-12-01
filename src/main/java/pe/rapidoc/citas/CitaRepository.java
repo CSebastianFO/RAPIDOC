@@ -159,24 +159,37 @@ public class CitaRepository {
         }
     }
 
-    public List<MedicoResumen> buscarMedicos(Long especialidadId, String q, LocalDate fecha) {
+    public List<MedicoResumen> buscarMedicos(Long especialidadId, String especialidad, String q, LocalDate fecha) {
         LocalDate fechaConsulta = fecha != null ? fecha : LocalDate.now();
-        String filtro = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
-        String patron = "%" + filtro + "%";
-
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
             SELECT m.id, m.usuario, c.nombre, m.especialidad_id, e.nombre AS especialidad,
                    m.cmp, m.consultorio, m.tarifa
             FROM medicos m
             INNER JOIN cuentas c ON c.usuario = m.usuario
             INNER JOIN especialidades e ON e.id = m.especialidad_id
-            WHERE (? IS NULL OR m.especialidad_id = ?)
-              AND (? = '' OR LOWER(c.nombre) LIKE ? OR LOWER(m.cmp) LIKE ? OR LOWER(e.nombre) LIKE ?)
-            ORDER BY c.nombre ASC
-            """;
+            WHERE 1=1
+            """);
+        List<Object> params = new ArrayList<>();
+
+        if (especialidadId != null) {
+            sql.append(" AND m.especialidad_id = ?");
+            params.add(especialidadId);
+        }
+        if (especialidad != null && !especialidad.isBlank()) {
+            sql.append(" AND LOWER(TRIM(e.nombre)) = LOWER(TRIM(?))");
+            params.add(especialidad.strip());
+        }
+        if (q != null && !q.isBlank()) {
+            String patron = "%" + q.strip().toLowerCase(Locale.ROOT) + "%";
+            sql.append(" AND (LOWER(c.nombre) LIKE ? OR LOWER(m.cmp) LIKE ? OR LOWER(e.nombre) LIKE ?)");
+            params.add(patron);
+            params.add(patron);
+            params.add(patron);
+        }
+        sql.append(" ORDER BY c.nombre ASC");
 
         return db.query(
-            sql,
+            sql.toString(),
             (rs, n) -> {
                 long id = rs.getLong("id");
                 List<TurnoHorario> turnos = listarTurnosMedico(id);
@@ -202,7 +215,7 @@ public class CitaRepository {
                     bloques
                 );
             },
-            especialidadId, especialidadId, filtro, patron, patron, patron
+            params.toArray()
         );
     }
 
