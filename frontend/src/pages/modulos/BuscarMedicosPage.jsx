@@ -46,8 +46,11 @@ export default function BuscarMedicosPage({ onReservaExitosa }) {
         setEspecialidades(res.data);
       }
     });
-    cargarMedicos('', '', fecha);
-  }, [cargarMedicos, fecha]);
+  }, []);
+
+  useEffect(() => {
+    cargarMedicos(especialidadId, busqueda, fecha);
+  }, [cargarMedicos, especialidadId, fecha]);
 
   function manejarBuscar(e) {
     e.preventDefault();
@@ -117,7 +120,14 @@ export default function BuscarMedicosPage({ onReservaExitosa }) {
         <form className="filter-bar" onSubmit={manejarBuscar}>
           <div className="field-group">
             <label htmlFor="bm-esp">Especialidad</label>
-            <select id="bm-esp" value={especialidadId} onChange={(e) => setEspecialidadId(e.target.value)}>
+            <select
+              id="bm-esp"
+              value={especialidadId}
+              onChange={(e) => {
+                setEspecialidadId(e.target.value);
+                setSeleccion({ medicoId: null, hora: '' });
+              }}
+            >
               <option value="">Todas las especialidades</option>
               {especialidades.map((esp) => (
                 <option key={esp.id} value={esp.id}>{esp.nombre}</option>
